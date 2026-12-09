@@ -3,7 +3,7 @@ const db=createClient('https://qgjxqddugexuagljrpfq.supabase.co','sb_publishable
 const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const msg=(text)=>{$('marketMsg').textContent=text};
-let currentUser=null;
+let currentUser=null,ownerRenderSeq=0;
 const {data:{session}}=await db.auth.getSession();currentUser=session?.user||null;
 db.auth.onAuthStateChange((_e,s)=>{currentUser=s?.user||null;if($('marketRoot'))renderOwner()});
 async function publicVendors(){
@@ -38,9 +38,11 @@ const book=el('button','Request Booking');book.onclick=()=>{d.close();if(!curren
 async function compressSetupPhoto(file){if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Please choose JPG, PNG or WebP');if(file.size>20*1024*1024)throw Error('Original image must be under 20 MB');const bitmap=await createImageBitmap(file);try{const maxSide=1400,scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);let blob=null;for(const quality of [.78,.65,.52,.4]){blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));if(blob&&blob.size<=300*1024)break}if(!blob)throw Error('Image compression failed');if(blob.size>1024*1024)throw Error('Image remains too large after compression');return blob}finally{bitmap.close()}}
 async function renderOwner(){
 if(!$('marketRoot'))return;
+const run=++ownerRenderSeq;
 const root=$('marketRoot');root.replaceChildren();
 if(!currentUser){root.append(el('p','Please sign in to manage your business.'));return}
 const {data:vendors,error}=await db.from('vendors').select('id,business_name,city,status,latitude,longitude,category').eq('owner_id',currentUser.id).order('created_at',{ascending:false});
+if(run!==ownerRenderSeq)return;
 if(error){root.append(el('p',error.message));return}
 if(!vendors?.length){const note=el('div',null,'market-owner');note.append(el('h3','Register your business'),el('p','Register your DJ business first. After approval, manage photos, location and packages here.','market-sub'));const link=el('a','Open business registration');link.href='/account.html#register';link.style.color='#ffb45b';note.append(link);root.append(note);return}
 for(const v of vendors){
@@ -75,7 +77,7 @@ await loadPhotos();
 const packagePane=panes.packages;packagePane.append(el('h4','Packages & pricing'));const packageForm=el('form',null,'market-form');packageForm.innerHTML='<input name="title" required maxlength="90" placeholder="Package name"><textarea name="description" rows="2" maxlength="1200" placeholder="What is included?"></textarea><input name="price" type="number" min="1" step="1" required placeholder="Price in ₹"><button>Add package</button>';packagePane.append(packageForm);const packageList=el('div');packagePane.append(packageList);
 async function loadPackages(){packageList.replaceChildren();const {data:packages,error}=await db.from('vendor_packages').select('id,title,description,price').eq('vendor_id',v.id);if(error){packageList.append(el('p',error.message));return}for(const p of packages||[]){const item=el('div',null,'market-package');item.append(el('strong',p.title),el('span','₹'+Number(p.price).toLocaleString('en-IN')));if(p.description)item.append(el('p',p.description));const del=el('button','Delete');del.onclick=async()=>{const {error}=await db.from('vendor_packages').delete().eq('id',p.id);if(error)window.djToast(error.message);else await loadPackages()};item.append(del);packageList.append(item)}}
 packageForm.onsubmit=async e=>{e.preventDefault();const b=packageForm.querySelector('button');b.disabled=true;const fd=new FormData(packageForm);const {error}=await db.from('vendor_packages').insert({vendor_id:v.id,title:String(fd.get('title')).trim(),description:String(fd.get('description')).trim(),price:Number(fd.get('price'))});if(error)window.djToast('Package not saved: '+error.message,'error');else{packageForm.reset();await loadPackages();window.djToast('Package saved successfully','success')}b.disabled=false};
-await loadPackages();root.append(panel);
+await loadPackages();if(run!==ownerRenderSeq)return;root.append(panel);
 }
 }
 if($('marketCards')){const params=new URLSearchParams(location.search);if($('search'))$('search').value=params.get('q')||'';if($('city'))$('city').value=params.get('city')||'';if($('categoryFilter'))$('categoryFilter').value=params.get('category')||'';publicVendors();$('find')?.addEventListener('click',publicVendors);$('categoryFilter')?.addEventListener('change',publicVendors);['search','city'].forEach(id=>$(id)?.addEventListener('input',publicVendors))}
