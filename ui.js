@@ -1,0 +1,6 @@
+/* DJBookKaro quiet, accessible feedback */
+(()=>{if(window.djToast)return;let root;
+window.djToast=(message,type="info")=>{if(!message)return;if(!root){root=document.createElement("div");root.id="dj-toast-region";root.setAttribute("role","status");root.setAttribute("aria-live","polite");root.style.cssText="position:fixed;z-index:9999;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,440px);display:grid;gap:8px;pointer-events:none";document.body.append(root)}
+const item=document.createElement("div");item.textContent=String(message);item.style.cssText="padding:13px 16px;border:1px solid #405071;border-radius:12px;background:#111b31;color:#f7f8ff;box-shadow:0 12px 35px #0008;font:600 14px/1.45 system-ui;opacity:0;transform:translateY(8px);transition:opacity .18s,transform .18s";
+if(type==="error")item.style.borderColor="#b85b67";if(type==="success")item.style.borderColor="#4b9a82";root.append(item);requestAnimationFrame(()=>{item.style.opacity="1";item.style.transform="translateY(0)"});setTimeout(()=>{item.style.opacity="0";item.style.transform="translateY(8px)";setTimeout(()=>item.remove(),220)},3200)};
+})();
