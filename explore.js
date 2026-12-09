@@ -4,8 +4,9 @@ const db=createClient('https://qgjxqddugexuagljrpfq.supabase.co','sb_publishable
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 $('serviceQuery').value=params.get('q')||'';
+if(params.get('type'))$('nearbyLabel').textContent=params.get('type')+' vendors';
 $('locationQuery').value=params.get('location')||'';
-$('serviceCategory').value=params.get('category')||'';
+$('serviceCategory').value=params.get('category')||params.get('type')||'';
 let vendors=[], origin=null, selectedVendor=null, map=null, marker=null, radiusCircle=null, userLabel='';
 const km=(a,b)=>{const R=6371,dLat=(b.lat-a.lat)*Math.PI/180,dLon=(b.lng-a.lng)*Math.PI/180,x=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 const mapEl=$('vendorMap');
