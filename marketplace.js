@@ -17,7 +17,7 @@ const card=el('article',null,'market-vendor');
 const photo=(photos||[]).find(p=>p.vendor_id===v.id);
 if(photo){const im=el('img');im.src=db.storage.from('vendor-gallery').getPublicUrl(photo.storage_path).data.publicUrl;im.alt=v.business_name+' actual vendor-uploaded setup photo';im.loading='lazy';card.append(im)}
 else card.append(el('div','Setup photos coming soon','market-photo-empty'));
-const body=el('div',null,'market-vendor-body');body.append(el('span',v.category,'market-chip'),el('h3',v.business_name),el('p','📍 '+v.city,'market-sub'));
+const body=el('div',null,'market-vendor-body');body.append(el('span',v.category,'market-chip'));const nameLine=el('h3');nameLine.append(el('span',v.business_name));const verified=el('span','YES','verified-yes');verified.setAttribute('aria-label','Verified vendor');nameLine.append(verified);body.append(nameLine,el('p','📍 '+v.city,'market-sub'));
 const ps=(packages||[]).filter(p=>p.vendor_id===v.id);
 body.append(el('p',ps.length?'Packages from ₹'+Math.min(...ps.map(p=>Number(p.price))).toLocaleString('en-IN'):v.starting_price!=null?'Starting ₹'+Number(v.starting_price).toLocaleString('en-IN'):'Contact for pricing','market-sub'));
 const btn=el('button','View Profile & Packages');btn.onclick=()=>openProfile(v,ps,(photos||[]).filter(p=>p.vendor_id===v.id));body.append(btn);card.append(body);container.append(card)}
