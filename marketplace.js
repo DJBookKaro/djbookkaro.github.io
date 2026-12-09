@@ -58,5 +58,5 @@ const {data:packages}=await db.from('vendor_packages').select('id,title,descript
 for(const p of packages||[]){const item=el('div',null,'market-package');item.append(el('strong',p.title),el('span','₹'+Number(p.price).toLocaleString('en-IN')));if(p.description)item.append(el('p',p.description));const del=el('button','Delete');del.onclick=async()=>{if(!confirm('Delete this package?'))return;const {error}=await db.from('vendor_packages').delete().eq('id',p.id);if(error)window.djToast(error.message);else renderOwner()};item.append(del);panel.append(item)}
 root.append(panel)}
 }
-if($('marketCards')){publicVendors();$('find')?.addEventListener('click',publicVendors);$('categoryFilter')?.addEventListener('change',publicVendors);['search','city'].forEach(id=>$(id)?.addEventListener('input',publicVendors))}
+if($('marketCards')){const params=new URLSearchParams(location.search);if($('search'))$('search').value=params.get('q')||'';if($('city'))$('city').value=params.get('city')||'';if($('categoryFilter'))$('categoryFilter').value=params.get('category')||'';publicVendors();$('find')?.addEventListener('click',publicVendors);$('categoryFilter')?.addEventListener('change',publicVendors);['search','city'].forEach(id=>$(id)?.addEventListener('input',publicVendors))}
 if($('marketRoot'))renderOwner();
