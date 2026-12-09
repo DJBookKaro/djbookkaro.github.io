@@ -7,6 +7,7 @@ $('serviceQuery').value=params.get('q')||'';
 if(params.get('type'))$('nearbyLabel').textContent=params.get('type')+' vendors';
 $('locationQuery').value=params.get('location')||'';
 $('serviceCategory').value=params.get('category')||params.get('type')||'';
+if(params.get('type'))document.querySelector('.explore-head h1').textContent=params.get('type')+' Vendors';
 let vendors=[], origin=null, selectedVendor=null, map=null, marker=null, radiusCircle=null, userLabel='';
 const km=(a,b)=>{const R=6371,dLat=(b.lat-a.lat)*Math.PI/180,dLon=(b.lng-a.lng)*Math.PI/180,x=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 const mapEl=$('vendorMap');
@@ -19,7 +20,7 @@ const root=$('vendorResults');root.replaceChildren();$('resultsMeta').textConten
 for(const v of rows){const c=document.createElement('article');c.className='dj-card';const h=document.createElement('h2');h.append(document.createTextNode(v.business_name));const yes=document.createElement('span');yes.className='verified';yes.textContent='YES';h.append(yes);const cat=document.createElement('p');cat.textContent=v.category;const city=document.createElement('p');city.textContent='📍 '+v.city;const dist=document.createElement('p');dist.className='distance';dist.textContent=v.distance!==null?v.distance.toFixed(1)+' km away':'';const price=document.createElement('p');price.textContent=v.starting_price!=null?'Starting ₹'+Number(v.starting_price).toLocaleString('en-IN'):'Price on request';const btn=document.createElement('button');btn.textContent='Request Booking';btn.onclick=()=>openBooking(v);c.append(h,cat,city,dist,price,btn);root.append(c)}
 if(!rows.length){const p=document.createElement('p');p.className='muted';p.textContent=origin?'No approved vendors with saved map locations were found within 50 km.':'No vendors match this search.';root.append(p)}
 }
-async function load(){const {data,error}=await db.from('vendors').select('id,business_name,category,city,description,starting_price,latitude,longitude').eq('status','approved').order('created_at',{ascending:false}).limit(1000);if(error){$('resultsMeta').textContent='Could not load vendors';return}vendors=data||[];render()}
+async function load(){let all=[],from=0;while(true){const {data,error}=await db.from('vendors').select('id,business_name,category,city,description,starting_price,latitude,longitude').eq('status','approved').order('created_at',{ascending:false}).range(from,from+999);if(error){$('resultsMeta').textContent='Could not load vendors';return}all=all.concat(data||[]);if(!data||data.length<1000)break;from+=1000}vendors=all;render()}
 $('useMyLocation').onclick=()=>navigator.geolocation?.getCurrentPosition(p=>setOrigin(p.coords.latitude,p.coords.longitude,'Near me'),()=>{$('nearbyLabel').textContent='Location permission not available. Search or select on map.'},{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
 $('toggleMap').onclick=()=>{$('mapPanel').classList.toggle('open');if($('mapPanel').classList.contains('open')){initMap();setTimeout(()=>map.invalidateSize(),100)}};
 $('clearLocation').onclick=()=>{origin=null;userLabel='';$('locationQuery').value='';$('nearbyLabel').textContent='All locations';render();if(radiusCircle){map.removeLayer(radiusCircle);radiusCircle=null}if(marker){map.removeLayer(marker);marker=null}};
